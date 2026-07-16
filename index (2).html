@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Bench — AI-assisted pharma equity-research synthesiser</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,300;0,400;0,500;0,600;1,400;1,500&family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#ECEDE7;
+    --paper-2:#E3E5DD;
+    --paper-3:#D7DAD0;
+    --ink:#101F1C;
+    --ink-soft:#455551;
+    --field:#0B1D1A;
+    --field-2:#11302B;
+    --field-3:#1A3F38;
+    --line:rgba(16,31,28,.14);
+    --line-2:rgba(16,31,28,.30);
+    --line-dark:rgba(236,237,231,.16);
+    --gold:#B0812B;
+    --gold-bright:#D3A947;
+    --teal:#1C6E64;
+    --teal-soft:#2E8B7F;
+    --red:#A23B2C;
+    --shadow:0 1px 0 rgba(16,31,28,.05), 0 18px 40px -28px rgba(11,29,26,.45);
+    --sans:'Archivo',system-ui,sans-serif;
+    --serif:'Spectral',Georgia,serif;
+    --mono:'IBM Plex Mono',ui-monospace,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:var(--sans);
+    font-size:16px;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  a{color:inherit;text-decoration:none}
+  ::selection{background:var(--gold);color:var(--field)}
+
+  .wrap{max-width:1140px;margin:0 auto;padding:0 28px}
+  .eyebrow{
+    font-family:var(--mono);font-size:11.5px;font-weight:500;letter-spacing:.16em;
+    text-transform:uppercase;color:var(--gold);display:inline-flex;align-items:center;gap:9px;
+  }
+  .eyebrow::before{content:"";width:22px;height:1px;background:var(--gold);opacity:.7}
+  .eyebrow.on-dark{color:var(--gold-bright)}
+  .eyebrow.on-dark::before{background:var(--gold-bright)}
+
+  /* ---------- top bar ---------- */
+  header.bar{
+    position:sticky;top:0;z-index:60;background:rgba(236,237,231,.86);
+    backdrop-filter:blur(10px);border-bottom:1px solid var(--line);
+  }
+  .bar-in{display:flex;align-items:center;justify-content:space-between;height:62px}
+  .brand{display:flex;align-items:baseline;gap:11px}
+  .brand .mark{
+    font-family:var(--serif);font-weight:600;font-size:23px;letter-spacing:-.01em;
+    display:flex;align-items:center;gap:8px;
+  }
+  .brand .mark .dot{width:9px;height:9px;background:var(--gold);border-radius:50%;display:inline-block;transform:translateY(-2px)}
+  .brand .sub{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft)}
+  nav.top{display:flex;gap:26px;align-items:center}
+  nav.top a{font-size:13.5px;color:var(--ink-soft);transition:color .2s}
+  nav.top a:hover{color:var(--ink)}
+  .nav-cta{
+    font-family:var(--mono);font-size:12px;letter-spacing:.04em;border:1px solid var(--line-2);
+    padding:7px 14px;border-radius:2px;color:var(--ink);transition:.2s;
+  }
+  .nav-cta:hover{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+  @media(max-width:760px){nav.top a:not(.nav-cta){display:none}}
+
+  /* ---------- hero ---------- */
+  .hero{background:var(--field);color:var(--paper);position:relative;overflow:hidden}
+  .hero::before{
+    content:"";position:absolute;inset:0;opacity:.5;pointer-events:none;
+    background-image:
+      linear-gradient(var(--line-dark) 1px,transparent 1px),
+      linear-gradient(90deg,var(--line-dark) 1px,transparent 1px);
+    background-size:52px 52px;
+    mask-image:radial-gradient(120% 90% at 78% 8%,#000 0%,transparent 72%);
+  }
+  .hero-in{position:relative;padding:74px 0 66px;display:grid;grid-template-columns:1.05fr .95fr;gap:52px;align-items:center}
+  @media(max-width:900px){.hero-in{grid-template-columns:1fr;gap:44px;padding:56px 0 52px}}
+  h1.headline{
+    font-family:var(--serif);font-weight:400;font-size:clamp(38px,6vw,64px);
+    line-height:1.02;letter-spacing:-.02em;margin:20px 0 22px;color:var(--paper);
+  }
+  h1.headline em{font-style:italic;color:var(--gold-bright)}
+  .lede{font-size:clamp(15px,1.6vw,17.5px);color:#C9D2CE;max-width:38ch;line-height:1.62}
+  .lede b{color:var(--paper);font-weight:600}
+  .hero-actions{display:flex;gap:14px;margin-top:30px;flex-wrap:wrap}
+  .btn{
+    font-family:var(--sans);font-weight:600;font-size:14.5px;padding:13px 22px;border-radius:2px;
+    cursor:pointer;transition:.22s;border:1px solid transparent;display:inline-flex;align-items:center;gap:9px;
+  }
+  .btn-gold{background:var(--gold);color:var(--field)}
+  .btn-gold:hover{background:var(--gold-bright);transform:translateY(-1px)}
+  .btn-ghost{background:transparent;color:var(--paper);border-color:var(--line-dark)}
+  .btn-ghost:hover{border-color:var(--paper)}
+  .btn svg{width:15px;height:15px}
+
+  /* hero pipeline visual */
+  .pipe{position:relative}
+  .scrap{
+    background:var(--field-2);border:1px solid var(--line-dark);border-left:2px solid var(--gold);
+    border-radius:3px;padding:12px 14px;margin-bottom:12px;font-family:var(--mono);font-size:11.5px;
+    line-height:1.5;color:#B7C4BF;position:relative;opacity:0;transform:translateX(-10px);
+    animation:slidein .6s forwards;
+  }
+  .scrap .tag{display:block;font-size:9.5px;letter-spacing:.14em;color:var(--ink-soft);margin-bottom:6px;text-transform:uppercase}
+  .scrap:nth-child(1){animation-delay:.15s}
+  .scrap:nth-child(2){animation-delay:.30s}
+  .scrap:nth-child(3){animation-delay:.45s}
+  .pipe-arrow{text-align:center;color:var(--gold-bright);font-family:var(--mono);font-size:11px;letter-spacing:.2em;margin:6px 0 14px;opacity:0;animation:fadein .5s .6s forwards}
+  .out-card{
+    background:var(--paper);color:var(--ink);border-radius:5px;padding:16px 17px;box-shadow:var(--shadow);
+    opacity:0;transform:translateY(12px);animation:riseup .6s .75s forwards;
+  }
+  .out-head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:9px;margin-bottom:10px}
+  .out-head .tk{font-family:var(--mono);font-weight:600;font-size:13px}
+  .out-head .rk{font-family:var(--mono);font-size:11px;background:var(--gold);color:var(--field);padding:2px 8px;border-radius:2px;font-weight:600}
+  .out-note{font-size:12.5px;line-height:1.55;color:var(--ink-soft)}
+  .out-note .cite{
+    font-family:var(--mono);font-size:9.5px;background:var(--paper-3);border:1px solid var(--line);
+    padding:1px 5px;border-radius:2px;color:var(--teal);vertical-align:.5px;
+  }
+  @keyframes slidein{to{opacity:1;transform:translateX(0)}}
+  @keyframes riseup{to{opacity:1;transform:translateY(0)}}
+  @keyframes fadein{to{opacity:1}}
+  @keyframes fadeup{to{opacity:1;transform:translateY(0)}}
+
+  /* thin ticker under hero */
+  .ticker{background:var(--field-3);color:#CBD6D1;border-top:1px solid var(--line-dark);overflow:hidden;white-space:nowrap}
+  .ticker-in{display:inline-flex;gap:40px;padding:9px 0;font-family:var(--mono);font-size:11.5px;letter-spacing:.05em;animation:scroll 34s linear infinite}
+  .ticker-in span b{color:var(--gold-bright);font-weight:600}
+  @keyframes scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+  /* ---------- generic section ---------- */
+  section.blk{padding:78px 0}
+  .sec-head{max-width:60ch;margin-bottom:38px}
+  h2{font-family:var(--serif);font-weight:400;font-size:clamp(27px,3.5vw,39px);line-height:1.08;letter-spacing:-.015em;margin:14px 0 0}
+  h2 em{font-style:italic;color:var(--teal)}
+  .sec-lede{margin-top:16px;color:var(--ink-soft);font-size:16px;max-width:56ch}
+
+  /* problem — three grounded pains */
+  .pains{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:var(--paper-2)}
+  @media(max-width:820px){.pains{grid-template-columns:1fr}}
+  .pain{padding:26px 24px;border-right:1px solid var(--line)}
+  .pain:last-child{border-right:none}
+  @media(max-width:820px){.pain{border-right:none;border-bottom:1px solid var(--line)}.pain:last-child{border-bottom:none}}
+  .pain .n{font-family:var(--mono);font-size:12px;color:var(--gold);font-weight:600}
+  .pain h3{font-family:var(--serif);font-size:19px;font-weight:500;margin:12px 0 8px;line-height:1.2}
+  .pain p{font-size:13.5px;color:var(--ink-soft);line-height:1.55}
+  .pain .obs{margin-top:13px;font-family:var(--mono);font-size:10.5px;letter-spacing:.05em;color:var(--teal);text-transform:uppercase}
+
+  /* ---------- scorecard (signature) ---------- */
+  .card-app{background:var(--field);color:var(--paper);border-radius:8px;overflow:hidden;box-shadow:0 30px 70px -40px rgba(11,29,26,.7)}
+  .app-top{display:flex;justify-content:space-between;align-items:center;padding:16px 22px;border-bottom:1px solid var(--line-dark);flex-wrap:wrap;gap:12px}
+  .app-top .t{font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#B7C4BF;display:flex;align-items:center;gap:9px}
+  .app-top .t .live{width:7px;height:7px;border-radius:50%;background:var(--gold-bright);box-shadow:0 0 0 0 rgba(211,169,71,.6);animation:pulse 2.4s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(211,169,71,.5)}70%{box-shadow:0 0 0 7px rgba(211,169,71,0)}100%{box-shadow:0 0 0 0 rgba(211,169,71,0)}}
+  .app-top .meta{font-family:var(--mono);font-size:10.5px;color:var(--ink-soft);letter-spacing:.06em}
+
+  .app-body{display:grid;grid-template-columns:250px 1fr}
+  @media(max-width:860px){.app-body{grid-template-columns:1fr}}
+  .weights{padding:20px 22px;border-right:1px solid var(--line-dark);background:var(--field-2)}
+  @media(max-width:860px){.weights{border-right:none;border-bottom:1px solid var(--line-dark)}}
+  .weights h4{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#B7C4BF;margin-bottom:4px}
+  .weights .hint{font-size:11.5px;color:var(--ink-soft);margin-bottom:18px;line-height:1.45}
+  .wrow{margin-bottom:15px}
+  .wrow .lab{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11.5px;margin-bottom:5px;color:#DDE4E0}
+  .wrow .lab .dir{color:var(--ink-soft);font-size:9.5px;letter-spacing:.06em}
+  .wrow .val{color:var(--gold-bright);font-weight:600}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:3px;background:var(--field-3);border-radius:3px;outline:none;cursor:pointer}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;background:var(--gold);border:2px solid var(--field);cursor:pointer;transition:.15s}
+  input[type=range]::-webkit-slider-thumb:hover{background:var(--gold-bright);transform:scale(1.12)}
+  input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--gold);border:2px solid var(--field);cursor:pointer}
+  .wreset{margin-top:6px;font-family:var(--mono);font-size:11px;color:var(--gold-bright);background:none;border:none;cursor:pointer;letter-spacing:.05em;padding:0}
+  .wreset:hover{text-decoration:underline}
+
+  .board{padding:8px 0 4px;min-width:0}
+  .board-scroll{overflow-x:auto}
+  .col-head,.crow{display:grid;grid-template-columns:38px 1.6fr 92px repeat(6,1fr) 26px;align-items:center;gap:0;min-width:720px}
+  .col-head{font-family:var(--mono);font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);padding:8px 22px;border-bottom:1px solid var(--line-dark)}
+  .col-head span{text-align:right}
+  .col-head span.l{text-align:left}
+  .crow{padding:10px 22px;border-bottom:1px solid rgba(236,237,231,.06);cursor:pointer;transition:background .18s}
+  .crow:hover{background:rgba(236,237,231,.04)}
+  .crow .rank{font-family:var(--mono);font-weight:600;font-size:13px;color:var(--gold-bright)}
+  .crow .nm{min-width:0}
+  .crow .nm .tk{font-family:var(--mono);font-weight:600;font-size:12.5px;color:var(--paper)}
+  .crow .nm .fn{font-size:11px;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .crow .score{display:flex;flex-direction:column;gap:3px;padding-right:10px}
+  .crow .score .num{font-family:var(--mono);font-size:12.5px;font-weight:600;color:var(--gold-bright);text-align:right}
+  .crow .bar{height:3px;background:var(--field-3);border-radius:2px;overflow:hidden}
+  .crow .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--teal-soft),var(--gold-bright));border-radius:2px;transition:width .5s cubic-bezier(.2,.7,.2,1)}
+  .crow .cell{font-family:var(--mono);font-size:12px;text-align:right;color:#CBD6D1}
+  .crow .cell.flag{color:var(--gold-bright)}
+  .crow .exp{text-align:center;color:var(--ink-soft);font-family:var(--mono);font-size:13px;transition:transform .2s}
+  .crow.open .exp{transform:rotate(90deg);color:var(--gold-bright)}
+  .flagdot{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--red);margin-left:5px;vertical-align:1px}
+
+  .note{grid-column:1/-1;background:var(--field-2);border-left:2px solid var(--gold);margin:0;padding:0 22px;max-height:0;overflow:hidden;transition:max-height .35s ease,padding .35s ease}
+  .note.open{max-height:360px;padding:16px 22px 18px}
+  .note .lbl{font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold-bright);margin-bottom:9px;display:flex;align-items:center;gap:8px}
+  .note .lbl::after{content:"analyst verification required before use";color:var(--ink-soft);letter-spacing:.05em;font-size:9px}
+  .note p{font-size:13.5px;line-height:1.62;color:#D7DEDA;max-width:74ch}
+  .note .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+  .chip{
+    font-family:var(--mono);font-size:10px;letter-spacing:.03em;padding:3px 8px;border-radius:2px;cursor:pointer;
+    background:rgba(28,110,100,.16);border:1px solid rgba(46,139,127,.4);color:#7FC9BD;transition:.18s;
+  }
+  .chip:hover{background:var(--teal);color:var(--field);border-color:var(--teal)}
+  .chip.reg{background:rgba(162,59,44,.16);border-color:rgba(162,59,44,.5);color:#D98B7E}
+  .chip.reg:hover{background:var(--red);color:var(--paper)}
+  .srcline{margin-top:11px;font-family:var(--mono);font-size:11px;color:#9FB0AB;line-height:1.5;border-top:1px dashed var(--line-dark);padding-top:10px;min-height:1px}
+  .srcline b{color:var(--gold-bright);font-weight:600}
+  .disc{font-family:var(--mono);font-size:10px;color:var(--ink-soft);text-align:center;padding:12px 22px;border-top:1px solid var(--line-dark);letter-spacing:.03em}
+
+  /* ---------- research note sample ---------- */
+  .paper-note{background:var(--paper-2);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+  .pn-head{padding:18px 26px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px}
+  .pn-head .h{font-family:var(--serif);font-size:20px;font-weight:500}
+  .pn-head .d{font-family:var(--mono);font-size:11px;color:var(--ink-soft);letter-spacing:.05em}
+  .pn-body{padding:24px 26px;columns:2;column-gap:38px;font-size:14px;line-height:1.68;color:#2A3A36}
+  @media(max-width:760px){.pn-body{columns:1}}
+  .pn-body p{margin-bottom:13px;break-inside:avoid}
+  .pn-body .sub{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--teal);margin-bottom:6px}
+  .ref{font-family:var(--mono);font-size:10px;color:var(--teal);background:var(--paper);border:1px solid var(--line);padding:0 4px;border-radius:2px;vertical-align:1px;cursor:help}
+  .ref.reg{color:var(--red);border-color:rgba(162,59,44,.35)}
+  .pn-foot{padding:13px 26px;border-top:1px solid var(--line);font-family:var(--mono);font-size:10.5px;color:var(--ink-soft);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+
+  /* ---------- how it works ---------- */
+  .flow{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  @media(max-width:860px){.flow{grid-template-columns:1fr 1fr}}
+  @media(max-width:520px){.flow{grid-template-columns:1fr}}
+  .step{background:var(--paper-2);border:1px solid var(--line);border-radius:4px;padding:22px 20px;position:relative}
+  .step .num{font-family:var(--mono);font-size:11px;color:var(--gold);letter-spacing:.1em;font-weight:600}
+  .step h3{font-family:var(--serif);font-size:18px;font-weight:500;margin:11px 0 8px}
+  .step p{font-size:13px;color:var(--ink-soft);line-height:1.55}
+  .step.human{background:var(--field);color:var(--paper);border-color:var(--field)}
+  .step.human .num{color:var(--gold-bright)}
+  .step.human p{color:#C4CFCB}
+  .step.human .badge{display:inline-block;margin-top:11px;font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;background:var(--gold);color:var(--field);padding:3px 8px;border-radius:2px}
+
+  /* ---------- viva armor ---------- */
+  .armor{background:var(--field);color:var(--paper);border-radius:8px;padding:44px 42px}
+  @media(max-width:640px){.armor{padding:32px 24px}}
+  .armor h2{color:var(--paper)}
+  .armor h2 em{color:var(--gold-bright)}
+  .map{margin-top:30px;display:grid;gap:0;border-top:1px solid var(--line-dark)}
+  .maprow{display:grid;grid-template-columns:1fr 1fr;gap:24px;padding:16px 0;border-bottom:1px solid var(--line-dark);align-items:baseline}
+  @media(max-width:640px){.maprow{grid-template-columns:1fr;gap:6px}}
+  .maprow .did{font-size:14px;color:#C9D2CE}
+  .maprow .did b{color:var(--paper);font-weight:600}
+  .maprow .to{font-family:var(--mono);font-size:12px;color:var(--gold-bright);display:flex;align-items:baseline;gap:9px}
+  .maprow .to::before{content:"↳";color:var(--teal-soft)}
+  .caveat{margin-top:28px;background:var(--field-2);border-left:2px solid var(--red);padding:16px 20px;border-radius:0 4px 4px 0}
+  .caveat .h{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#D98B7E;margin-bottom:7px}
+  .caveat p{font-size:13.5px;color:#C9D2CE;line-height:1.6;max-width:72ch}
+
+  /* ---------- footer ---------- */
+  footer{background:var(--field);color:#9FB0AB;border-top:1px solid var(--line-dark);padding:40px 0 44px;margin-top:8px}
+  .foot-in{display:flex;justify-content:space-between;gap:28px;flex-wrap:wrap;align-items:flex-end}
+  .foot-in .brand .mark{color:var(--paper)}
+  .foot-meta{font-family:var(--mono);font-size:11.5px;line-height:1.9;letter-spacing:.03em;text-align:right}
+  @media(max-width:600px){.foot-meta{text-align:left}}
+  .foot-meta b{color:var(--gold-bright);font-weight:600}
+  .foot-note{font-family:var(--mono);font-size:10px;color:var(--ink-soft);margin-top:26px;border-top:1px solid var(--line-dark);padding-top:18px;line-height:1.6}
+
+  @media(prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+    .scrap,.out-card,.pipe-arrow{opacity:1!important;transform:none!important}
+  }
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <div class="wrap bar-in">
+    <div class="brand">
+      <span class="mark"><span class="dot"></span>Bench</span>
+      <span class="sub">Equity Research Instrument</span>
+    </div>
+    <nav class="top">
+      <a href="#problem">Problem</a>
+      <a href="#scorecard">Scorecard</a>
+      <a href="#note">Research note</a>
+      <a href="#how">How it works</a>
+      <a href="#scorecard" class="nav-cta">Try the demo →</a>
+    </nav>
+  </div>
+</header>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="wrap hero-in">
+    <div class="hero-copy">
+      <span class="eyebrow on-dark">FIIB CIP · HDFC Life · Pharma coverage</span>
+      <h1 class="headline">Reads the sector<br>so you can <em>weigh it.</em></h1>
+      <p class="lede">An analyst-in-the-loop research synthesiser for the <b>12 pharmaceutical names</b> covered during the internship. It extracts the fundamentals, ranks the sector, and drafts the note — <b>citing every source.</b> You set the weights and sign off.</p>
+      <div class="hero-actions">
+        <a href="#scorecard" class="btn btn-gold">Weight the scorecard
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+        <a href="#note" class="btn btn-ghost">See a cited note</a>
+      </div>
+    </div>
+    <div class="pipe">
+      <div class="scrap"><span class="tag">Q4 concall transcript · raw</span>"…US base business is stabilising; we expect specialty to drive gross-margin expansion of 150–200 bps into next fiscal…"</div>
+      <div class="scrap"><span class="tag">Annual report FY24 · raw</span>"Net debt/equity of 0.10x with ₹— cash; RoCE improved to 22.1% on operating leverage in domestic formulations."</div>
+      <div class="scrap"><span class="tag">USFDA establishment inspection · raw</span>"Form 483 issued — 3 observations relating to data-integrity controls at the API facility."</div>
+      <div class="pipe-arrow">— extract · normalise · synthesise —</div>
+      <div class="out-card">
+        <div class="out-head"><span class="tk">DRREDDY</span><span class="rk">Rank 02</span></div>
+        <div class="out-note">Strong balance sheet (D/E 0.10x) and 22% RoCE support quality; specialty pipeline is the margin lever <span class="cite">CC·Q4</span> <span class="cite">AR·FY24</span>. Watch one open USFDA observation <span class="cite">RG·483</span>.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="ticker">
+  <div class="ticker-in" id="ticker"></div>
+</div>
+
+<!-- PROBLEM -->
+<section class="blk wrap" id="problem">
+  <div class="sec-head">
+    <span class="eyebrow">The friction I actually hit</span>
+    <h2>Twelve companies. Four filings each.<br>All read <em>by hand.</em></h2>
+    <p class="sec-lede">The internship asked for a full fundamental read of the pharma sector — ratios, a weighted ranking, and a sector note. Everything below was done manually, in Excel and by reading. That is where the time went, and where the analysis drifted.</p>
+  </div>
+  <div class="pains">
+    <div class="pain">
+      <div class="n">01</div>
+      <h3>Data collection didn't scale</h3>
+      <p>ROE, RoCE, D/E, OPM, P/E and PEG were copied for 12 companies, one Screener page at a time, into workbooks with no shared structure.</p>
+      <div class="obs">Observed · Weeks 2–5</div>
+    </div>
+    <div class="pain">
+      <div class="n">02</div>
+      <h3>The ranking wasn't reproducible</h3>
+      <p>Method 1 and Method 2 used hand-set weights. Change one weight and the whole table had to be rebuilt — with no record of why a company scored where it did.</p>
+      <div class="obs">Observed · weighted ranking</div>
+    </div>
+    <div class="pain">
+      <div class="n">03</div>
+      <h3>The narrative was slow and uneven</h3>
+      <p>Sector context — growth drivers, exports, USFDA/NPPA news — was drafted from scratch each time, so quality depended on how much reading fit in that day.</p>
+      <div class="obs">Observed · sector note</div>
+    </div>
+  </div>
+</section>
+
+<!-- SCORECARD (SIGNATURE) -->
+<section class="blk wrap" id="scorecard">
+  <div class="sec-head">
+    <span class="eyebrow">The instrument · live demo</span>
+    <h2>Set the weights. The sector <em>re-ranks itself.</em></h2>
+    <p class="sec-lede">This is the weighted ranking from the report, made reproducible. Move a factor's weight and every score, bar and rank recomputes. Open a row to read the AI-drafted note — each claim carries a citation you can trace back to its source.</p>
+  </div>
+
+  <div class="card-app">
+    <div class="app-top">
+      <div class="t"><span class="live"></span>Pharma sector · fundamental scorecard</div>
+      <div class="meta">12 names · 6 factors · min–max normalised</div>
+    </div>
+    <div class="app-body">
+      <div class="weights" id="weights">
+        <h4>Factor weights</h4>
+        <p class="hint">Higher weight = the factor matters more in the composite. ▲ higher-is-better, ▼ lower-is-better.</p>
+        <div id="wcontrols"></div>
+        <button class="wreset" id="reset">↺ reset to equal weight</button>
+      </div>
+      <div class="board">
+        <div class="board-scroll">
+          <div class="col-head">
+            <span class="l">#</span><span class="l">Company</span><span>Score</span>
+            <span>ROE▲</span><span>RoCE▲</span><span>D/E▼</span><span>OPM▲</span><span>P/E▼</span><span>PEG▼</span><span></span>
+          </div>
+          <div id="rows"></div>
+        </div>
+      </div>
+    </div>
+    <div class="disc">Illustrative sample data for demonstration — a live build would pull current figures from Screener / exchange feeds. Not investment advice.</div>
+  </div>
+</section>
+
+<!-- RESEARCH NOTE -->
+<section class="blk wrap" id="note">
+  <div class="sec-head">
+    <span class="eyebrow">The second output</span>
+    <h2>A sector note that <em>shows its sources.</em></h2>
+    <p class="sec-lede">The same pipeline drafts the written view. Every reference chip points back to a filing, concall or regulatory notice — so the analyst verifies claims instead of re-reading everything. Hover a reference to see where it came from.</p>
+  </div>
+
+  <div class="paper-note">
+    <div class="pn-head">
+      <div class="h">Indian Pharmaceuticals — Sector View</div>
+      <div class="d">DRAFT · synthesised · pending analyst sign-off</div>
+    </div>
+    <div class="pn-body">
+      <p><span class="sub">Growth drivers</span>Domestic formulations continue to compound in low-teens on chronic-therapy volume and price growth, while the US generic base has stabilised after several years of pricing erosion <span class="ref" title="Source: Sector concall commentary, Q4 FY24">CC·Q4</span>. Specialty and complex-generic launches are the stated margin lever across the larger names <span class="ref" title="Source: Company annual reports FY24, strategy sections">AR·FY24</span>.</p>
+      <p>Balance sheets are broadly clean: most covered names carry net-debt/equity below 0.2x, leaving room for R&D and capex without stress <span class="ref" title="Source: Screener.in / annual report FY24 balance-sheet data">AR·FY24</span>.</p>
+      <p><span class="sub">Regulatory watch</span>The dominant near-term risk remains USFDA compliance — open Form 483 observations and import alerts can gate US revenue for specific facilities <span class="ref reg" title="Source: USFDA establishment inspection reports / import alert database">RG·483</span>. NPPA price ceilings on scheduled formulations cap domestic pricing power <span class="ref reg" title="Source: NPPA price-control notifications">RG·NPPA</span>.</p>
+      <p><span class="sub">Valuation</span>The sector trades at a premium to its 5-year median on earnings visibility; PEG dispersion is wide, with select mid-caps screening rich against their growth <span class="ref" title="Source: Screener.in valuation snapshot, illustrative">SC·VAL</span>. Quality and balance-sheet strength justify some of the premium, but not uniformly.</p>
+      <p><span class="sub">View</span>Prefer clean-balance-sheet compounders with domestic-led mix and manageable USFDA exposure; treat rich PEG mid-caps with caution pending a facility-risk check.</p>
+    </div>
+    <div class="pn-foot">
+      <span>5 references · 3 source types</span>
+      <span>Every claim verified against source before use</span>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="blk wrap" id="how">
+  <div class="sec-head">
+    <span class="eyebrow">The pipeline</span>
+    <h2>Four stages. The analyst owns <em>the last one.</em></h2>
+  </div>
+  <div class="flow">
+    <div class="step">
+      <div class="num">STAGE 01</div>
+      <h3>Ingest</h3>
+      <p>Annual reports, quarterly concall transcripts and USFDA/NPPA notices for the 12 covered names — the same documents read by hand during the internship.</p>
+    </div>
+    <div class="step">
+      <div class="num">STAGE 02</div>
+      <h3>Extract</h3>
+      <p>Pull and normalise the six ratios into one structured table, replacing the page-by-page Screener copy work.</p>
+    </div>
+    <div class="step">
+      <div class="num">STAGE 03</div>
+      <h3>Synthesise</h3>
+      <p>An LLM drafts the per-company note and sector view, attaching a citation to every factual claim so nothing is unsourced.</p>
+    </div>
+    <div class="step human">
+      <div class="num">STAGE 04</div>
+      <h3>Verify &amp; weight</h3>
+      <p>The analyst checks each citation, sets the factor weights, and signs off. AI never makes the call.</p>
+      <span class="badge">Human in the loop</span>
+    </div>
+  </div>
+</section>
+
+<!-- VIVA ARMOR -->
+<section class="blk wrap">
+  <div class="armor">
+    <span class="eyebrow on-dark">Why it survives the viva</span>
+    <h2>Every capability maps to something <em>I actually did.</em></h2>
+    <div class="map">
+      <div class="maprow"><div class="did"><b>Collected 6 ratios across 12 pharma companies</b> from Screener.in into Excel</div><div class="to">Stage 02 — automated extraction &amp; normalisation</div></div>
+      <div class="maprow"><div class="did"><b>Built Method 1 &amp; Method 2 weighted rankings</b> with hand-set factor weights</div><div class="to">The live scorecard — reproducible weighting</div></div>
+      <div class="maprow"><div class="did"><b>Drafted pharma sector research</b> using ChatGPT for structure and summaries</div><div class="to">Stage 03 — cited synthesis, verified by me</div></div>
+      <div class="maprow"><div class="did"><b>Tracked USFDA / regulatory news</b> as a fundamental risk factor</div><div class="to">Regulatory-watch chips &amp; flags</div></div>
+      <div class="maprow"><div class="did"><b>Constructed an equal-weight Smallcase</b> from the screened shortlist</div><div class="to">Ranked output feeds basket selection</div></div>
+    </div>
+    <div class="caveat">
+      <div class="h">Honest scope · state this before the panel does</div>
+      <p>This sits inside a training exercise, not HDFC Life's live fund operations, and the figures shown are illustrative. Its value is real where AI is genuinely strong — reading unstructured filings and citing them — while every judgment, weight and final call stays with the analyst. That honesty is the strongest thing to defend.</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap foot-in">
+    <div>
+      <div class="brand"><span class="mark"><span class="dot"></span>Bench</span></div>
+      <div class="foot-note">
+        Corporate Internship Programme deliverable · Fortune Institute of International Business (FIIB)<br>
+        A demonstration of an AI-assisted equity-research synthesiser · illustrative data · not investment advice.
+      </div>
+    </div>
+    <div class="foot-meta">
+      <b>Riya Rawat</b> · Roll 25PGDM041<br>
+      PGDM (Finance) · Batch 2025–2027<br>
+      HDFC Life Insurance Company Ltd.<br>
+      Faculty mentor · Dr. Anil Kumar Sinha<br>
+      Corporate mentor · Mr. Saurav Srivastava
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  // ----- illustrative sample data (clearly not live figures) -----
+  const F = [
+    {k:'roe',  label:'ROE',  dir:'▲', better:'high'},
+    {k:'roce', label:'RoCE', dir:'▲', better:'high'},
+    {k:'de',   label:'D/E',  dir:'▼', better:'low'},
+    {k:'opm',  label:'OPM',  dir:'▲', better:'high'},
+    {k:'pe',   label:'P/E',  dir:'▼', better:'low'},
+    {k:'peg',  label:'PEG',  dir:'▼', better:'low'}
+  ];
+  const CO = [
+    {tk:'SUNPHARMA', fn:'Sun Pharmaceutical', roe:16,roce:18,de:0.05,opm:26,pe:34,peg:1.9, reg:false,
+      note:"Sector bellwether with a near-debt-free balance sheet and improving specialty mix in the US. Global specialty franchise is the differentiated growth engine; domestic remains a steady compounder.",
+      chips:[["AR·FY24","Annual report FY24 — near debt-free, D/E 0.05x"],["CC·Q4","Concall — specialty ramp driving US growth"]]},
+    {tk:'DRREDDY', fn:"Dr Reddy's Laboratories", roe:18,roce:22,de:0.10,opm:25,pe:19,peg:1.1, reg:true,
+      note:"Strong RoCE (22%) and reasonable valuation (P/E 19, PEG 1.1) make it screen well on quality-at-a-price. Specialty pipeline is the margin lever; monitor one open USFDA observation.",
+      chips:[["AR·FY24","Annual report FY24 — RoCE 22.1%, D/E 0.10x"],["CC·Q4","Concall — specialty pipeline commentary"],["RG·483","USFDA Form 483 — 3 observations, API site"]]},
+    {tk:'CIPLA', fn:'Cipla', roe:15,roce:19,de:0.06,opm:23,pe:27,peg:1.5, reg:false,
+      note:"Balanced domestic + US respiratory franchise with a clean balance sheet. Steady margins; valuation is fair rather than cheap.",
+      chips:[["AR·FY24","Annual report FY24 — D/E 0.06x, OPM ~23%"],["CC·Q4","Concall — respiratory & US momentum"]]},
+    {tk:'DIVISLAB', fn:"Divi's Laboratories", roe:17,roce:22,de:0.02,opm:30,pe:55,peg:2.6, reg:false,
+      note:"Best-in-class margins (OPM ~30%) and virtually no debt, but a premium P/E of 55 and PEG 2.6 leave little valuation cushion. Quality is not in question; price is.",
+      chips:[["AR·FY24","Annual report FY24 — OPM ~30%, D/E 0.02x"],["SC·VAL","Screener — P/E 55, PEG 2.6, illustrative"]]},
+    {tk:'LUPIN', fn:'Lupin', roe:14,roce:16,de:0.25,opm:20,pe:30,peg:1.4, reg:true,
+      note:"Recovery story on US complex generics with improving margins. Leverage is modest; USFDA facility status is the swing factor for US revenue.",
+      chips:[["CC·Q4","Concall — US complex-generic recovery"],["RG·483","USFDA inspection — facility remediation ongoing"]]},
+    {tk:'TORNTPHARM', fn:'Torrent Pharma', roe:24,roce:21,de:0.70,opm:31,pe:48,peg:2.2, reg:false,
+      note:"Highest RoE (24%) and top-tier margins on a strong domestic-branded portfolio — but the most levered name here (D/E 0.70) and a rich P/E of 48. Returns are earned partly on leverage.",
+      chips:[["AR·FY24","Annual report FY24 — RoE 24%, D/E 0.70x"],["CC·Q4","Concall — branded domestic strength"]]},
+    {tk:'ALKEM', fn:'Alkem Laboratories', roe:17,roce:18,de:0.12,opm:18,pe:30,peg:1.6, reg:false,
+      note:"Strong acute-therapy domestic brand with leadership in anti-infectives. Margins are the softest lever (OPM ~18%); mix improvement is the watch item.",
+      chips:[["AR·FY24","Annual report FY24 — domestic acute leadership"],["SC·VAL","Screener — OPM ~18%, P/E 30"]]},
+    {tk:'AUROPHARMA', fn:'Aurobindo Pharma', roe:12,roce:14,de:0.18,opm:21,pe:18,peg:0.9, reg:true,
+      note:"Cheapest on P/E (18) and PEG (0.9) — screens as value. Lower RoCE (14%) reflects a capital-heavy, high-volume US generics model; USFDA exposure across many sites is the key risk.",
+      chips:[["SC·VAL","Screener — P/E 18, PEG 0.9 (value screen)"],["RG·483","USFDA — multiple-site inspection exposure"]]},
+    {tk:'ZYDUSLIFE', fn:'Zydus Lifesciences', roe:19,roce:21,de:0.08,opm:27,pe:22,peg:1.2, reg:false,
+      note:"Well-rounded: high RoCE (21%), healthy margins (27%), low leverage and a reasonable PEG (1.2). Screens strongly on the quality-and-value blend.",
+      chips:[["AR·FY24","Annual report FY24 — RoCE 21%, D/E 0.08x"],["CC·Q4","Concall — US + domestic balance"]]},
+    {tk:'GLENMARK', fn:'Glenmark Pharma', roe:9,roce:12,de:0.45,opm:16,pe:40,peg:2.8, reg:false,
+      note:"Weakest quality screen here — single-digit RoE, thin margins and elevated leverage, against a rich P/E of 40. Turnaround optionality exists but is not yet in the numbers.",
+      chips:[["AR·FY24","Annual report FY24 — RoE 9%, D/E 0.45x"],["SC·VAL","Screener — P/E 40, PEG 2.8"]]},
+    {tk:'BIOCON', fn:'Biocon', roe:6,roce:8,de:0.65,opm:22,pe:60,peg:3.5, reg:false,
+      note:"Biosimilars optionality keeps the multiple high (P/E 60), but current returns are poor (RoE 6%, RoCE 8%) and leverage is the highest in the set. A story stock on this screen, not a quality one.",
+      chips:[["AR·FY24","Annual report FY24 — RoE 6%, D/E 0.65x"],["CC·Q4","Concall — biosimilars pipeline optionality"]]},
+    {tk:'LAURUSLABS', fn:'Laurus Labs', roe:11,roce:13,de:0.55,opm:19,pe:45,peg:2.4, reg:false,
+      note:"API-led model diversifying into CDMO and formulations; margins and returns are mid-pack while leverage funds capex. Valuation (P/E 45) prices in the CDMO ramp before it fully shows.",
+      chips:[["AR·FY24","Annual report FY24 — D/E 0.55x, capex phase"],["CC·Q4","Concall — CDMO diversification"]]}
+  ];
+
+  let weights = {};
+  F.forEach(f=>weights[f.k]=50);
+
+  // min/max per factor for normalisation
+  const bounds = {};
+  F.forEach(f=>{
+    const vals = CO.map(c=>c[f.k]);
+    bounds[f.k] = {min:Math.min(...vals), max:Math.max(...vals)};
+  });
+  function norm(f,v){
+    const b=bounds[f.k]; if(b.max===b.min) return 50;
+    let n=(v-b.min)/(b.max-b.min); // 0..1 ascending
+    if(f.better==='low') n=1-n;    // invert lower-is-better
+    return n*100;
+  }
+  function scored(){
+    return CO.map(c=>{
+      let wsum=0,acc=0;
+      F.forEach(f=>{const w=weights[f.k];wsum+=w;acc+=w*norm(f,c[f.k]);});
+      return {...c, score: wsum? acc/wsum : 0};
+    }).sort((a,b)=>b.score-a.score);
+  }
+
+  // ----- build weight controls -----
+  const wc=document.getElementById('wcontrols');
+  F.forEach(f=>{
+    const row=document.createElement('div');row.className='wrow';
+    row.innerHTML=`<div class="lab"><span>${f.label} <span class="dir">${f.dir}</span></span><span class="val" id="v-${f.k}">50</span></div>
+      <input type="range" min="0" max="100" value="50" id="s-${f.k}" aria-label="${f.label} weight">`;
+    wc.appendChild(row);
+    row.querySelector('input').addEventListener('input',e=>{
+      weights[f.k]=+e.target.value;
+      document.getElementById('v-'+f.k).textContent=e.target.value;
+      render();
+    });
+  });
+  document.getElementById('reset').addEventListener('click',()=>{
+    F.forEach(f=>{weights[f.k]=50;document.getElementById('s-'+f.k).value=50;document.getElementById('v-'+f.k).textContent='50';});
+    render();
+  });
+
+  // ----- render rows -----
+  const rowsEl=document.getElementById('rows');
+  let openTk=null;
+  function fmt(f,v){ return f.k==='de'||f.k==='peg' ? v.toFixed(2) : (f.k==='pe'?v.toFixed(0):v.toFixed(0)); }
+  function render(){
+    const data=scored();
+    const maxScore=Math.max(...data.map(d=>d.score))||1;
+    rowsEl.innerHTML='';
+    data.forEach((c,i)=>{
+      const row=document.createElement('div');
+      row.className='crow'+(openTk===c.tk?' open':'');
+      const cells=F.map(f=>{
+        const flag=(f.k==='pe'&&c.pe<=20)||(f.k==='peg'&&c.peg<=1.2)||(f.k==='roce'&&c.roce>=21);
+        return `<span class="cell${flag?' flag':''}">${fmt(f,c[f.k])}</span>`;
+      }).join('');
+      row.innerHTML=`
+        <span class="rank">${String(i+1).padStart(2,'0')}</span>
+        <span class="nm"><span class="tk">${c.tk}${c.reg?'<span class="flagdot" title="Open USFDA observation"></span>':''}</span><span class="fn">${c.fn}</span></span>
+        <span class="score"><span class="num">${c.score.toFixed(1)}</span><span class="bar"><i style="width:${(c.score/maxScore*100).toFixed(0)}%"></i></span></span>
+        ${cells}
+        <span class="exp">›</span>`;
+      row.addEventListener('click',()=>{ openTk = openTk===c.tk?null:c.tk; render(); });
+      rowsEl.appendChild(row);
+
+      if(openTk===c.tk){
+        const note=document.createElement('div');
+        note.className='note open';
+        const chips=c.chips.map((ch,idx)=>`<span class="chip${ch[0].startsWith('RG')?' reg':''}" data-tk="${c.tk}" data-i="${idx}">${ch[0]}</span>`).join('');
+        note.innerHTML=`<div class="lbl">AI-drafted note · ${c.tk}</div>
+          <p>${c.note}</p>
+          <div class="chips">${chips}</div>
+          <div class="srcline" id="src-${c.tk}">Click a citation to trace it to its source.</div>`;
+        rowsEl.appendChild(note);
+        note.querySelectorAll('.chip').forEach(chip=>{
+          chip.addEventListener('click',ev=>{
+            ev.stopPropagation();
+            const co=CO.find(x=>x.tk===chip.dataset.tk);
+            const s=co.chips[+chip.dataset.i];
+            document.getElementById('src-'+co.tk).innerHTML=`<b>${s[0]}</b> — ${s[1]}`;
+          });
+        });
+      }
+    });
+  }
+  render();
+
+  // ----- ticker -----
+  const tk=document.getElementById('ticker');
+  const items=CO.map(c=>`<span>${c.tk} <b>${c.pe}×</b> P/E · RoCE ${c.roce}%</span>`).join('');
+  tk.innerHTML=items+items;
+})();
+</script>
+</body>
+</html>
